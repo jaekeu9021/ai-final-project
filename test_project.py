@@ -65,3 +65,22 @@ def test_주별과_월별_합계가_정확하다():
     assert 주별 == {"2026-W13": [10, 1], "2026-W14": [50, 2]}
     assert 월별 == {"2026-03": [30, 2], "2026-04": [30, 1]}
     assert 기간별_묶기([]) == ({}, {})
+
+
+def test_CSV에는_정확한_집계가_기록된다():
+    import csv
+    from main import 묶기, 내보내기
+
+    묶음 = 묶기([("2026-03-02", "영어", 10), ("2026-03-03", "영어", 20),
+                ("2026-03-04", "수학", 5)])
+    assert 묶음 == {"영어": [30, 2, 20], "수학": [5, 1, 5]}
+    with TemporaryDirectory() as 폴더:
+        경로 = Path(폴더) / "결과.csv"
+        내보내기(묶음, 경로)
+        with 경로.open(encoding="utf-8-sig", newline="") as f:
+            assert list(csv.reader(f)) == [
+                ["과목", "합계(분)", "건수", "최댓값(분)"],
+                ["영어", "30", "2", "20"],
+                ["수학", "5", "1", "5"],
+            ]
+        assert 경로.read_bytes().startswith(b"\xef\xbb\xbf")
